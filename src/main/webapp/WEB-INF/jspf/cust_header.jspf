@@ -1,0 +1,15 @@
+<div class="navbar">
+    <div class="logo" style="display:flex;align-items:center;gap:10px">
+        <img src="images/logo.png" alt="" width="40" height="40" style="object-fit:contain">
+        <span>AH FLORIST</span>
+    </div>
+    <div class="nav-links">
+        <a href="ShopServlet"     class="<%= "shop".equals(activePage)     ? "active" : "" %>">SHOP</a>
+        <a href="CartServlet"     class="<%= "cart".equals(activePage)     ? "active" : "" %>">CART</a>
+        <a href="WishlistServlet" class="<%= "wishlist".equals(activePage) ? "active" : "" %>">WISHLIST</a>
+        <a href="ProfileServlet"  class="<%= "profile".equals(activePage)  ? "active" : "" %>">PROFILE</a>
+        <a href="LogoutServlet" title="Log out">
+            <svg viewBox="0 0 24 24"><path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M16 8l4 4-4 4M20 12H9"/></svg>
+        </a>
+    </div>
+</div>

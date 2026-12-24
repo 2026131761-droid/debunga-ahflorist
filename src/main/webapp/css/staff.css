@@ -1,0 +1,159 @@
+/* ===== Font sizes: use these variables everywhere in the staff pages ===== */
+:root {
+    --fs-title: 18px;     /* page title */
+    --fs-heading: 16px;   /* card / dialog headings */
+    --fs-brand: 20px;     /* AH FLORIST in the sidebar */
+    --fs-body: 13px;      /* tables, inputs, buttons, messages */
+    --fs-nav: 12px;       /* sidebar menu, tabs */
+    --fs-label: 11px;     /* field labels, table headers */
+    --fs-small: 11px;     /* hints, badges, notes */
+    --fs-stat: 26px;      /* big numbers on stat cards */
+}
+
+* { box-sizing: border-box; }
+
+body.staff {
+    margin: 0;
+    background: #f2f3ef;
+    color: #3d3d2f;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    font-size: var(--fs-body);
+}
+
+/* Form fields and buttons use the same font as the page. A page can still override this. */
+:where(body.staff) :where(input, select, textarea, button) {
+    font-family: inherit;
+    font-size: var(--fs-body);
+}
+
+.shell {
+    display: grid;
+    grid-template-columns: 250px minmax(0, 1fr);
+    gap: 22px;
+    padding: 24px 26px;
+    max-width: 1320px;
+    margin: 0 auto;
+}
+
+/* ---------- Sidebar ---------- */
+.sidebar {
+    background: #e6e9e0;
+    border: 1px solid #c9cfb4;
+    border-radius: 14px;
+    padding: 22px 14px;
+    align-self: start;
+    position: sticky;
+    top: 24px;
+    min-height: calc(100vh - 48px);
+}
+.brand { font-family: Georgia, serif; font-size: var(--fs-brand); letter-spacing: 1px; color: #7a6e45; padding: 0 8px 24px; }
+.nav a {
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 14px; margin-bottom: 6px; border-radius: 10px;
+    color: #4a4f2a; text-decoration: none;
+    font-size: var(--fs-nav); letter-spacing: .5px; text-transform: uppercase;
+}
+.nav a:hover { background: #d9ddcd; }
+.nav a.active { background: #26352a; color: #fff; }
+.nav a.soon { opacity: .5; cursor: not-allowed; }
+.nav a.soon:hover { background: transparent; }
+.nav svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.7; flex-shrink: 0; }
+
+/* ---------- Topbar ---------- */
+.main { min-width: 0; }
+.topbar {
+    display: flex; justify-content: flex-end; align-items: center; gap: 16px;
+    background: #e6e9e0; border: 1px solid #d6c98a; border-radius: 12px;
+    padding: 10px 18px; margin-bottom: 28px;
+}
+.who { display: flex; align-items: center; gap: 10px; }
+.who .av {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: linear-gradient(135deg, #8a8450, #4a4f2a); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-family: Georgia, serif; font-size: var(--fs-heading);
+}
+.who .nm { font-size: var(--fs-body); line-height: 1.35; }
+.who .nm small { display: block; font-size: var(--fs-small); color: #777; }
+.role {
+    font-size: var(--fs-small); background: #cfe3bf; color: #3b5a2a; padding: 1px 9px;
+    border-radius: 8px; margin-left: 6px; text-transform: uppercase; letter-spacing: .5px;
+}
+.topbar .out svg { width: 20px; height: 20px; stroke: #6b6b3a; fill: none; stroke-width: 1.6; display: block; }
+
+.pagetitle { font-size: var(--fs-title); letter-spacing: 1.5px; color: #8b7a2c; text-transform: uppercase; margin: 0 0 18px; font-weight: 400; }
+
+@media (max-width: 900px) {
+    .shell { grid-template-columns: 1fr; padding: 14px; }
+    .sidebar { position: static; min-height: 0; }
+}
+
+/* ---------- Topbar search ---------- */
+.topbar .search {
+    margin-right: auto; display: flex; align-items: center; gap: 8px;
+    background: #fff; border: 1px solid #cfd3c2; border-radius: 10px;
+    padding: 7px 12px; width: 230px;
+}
+.topbar .search svg { width: 14px; height: 14px; stroke: #777; fill: none; stroke-width: 1.8; flex-shrink: 0; }
+.topbar .search input { border: none; outline: none; background: transparent; font-size: var(--fs-body); width: 100%; font-family: inherit; }
+
+
+/* =====================================================================
+   SHARED COMPONENTS (used by more than one staff page)
+   ===================================================================== */
+
+/* ---------- Messages ---------- */
+.msg { padding: 9px 14px; border-radius: 10px; font-size: var(--fs-body); margin-bottom: 14px; }
+.msg.ok  { background: #e5f0dc; color: #3b5a2a; }
+.msg.err { background: #f7dcdc; color: #8a2222; }
+.result-note { font-size: var(--fs-body); color: #666; margin-bottom: 10px; }
+.clear { font-size: var(--fs-body); color: #6b6b3a; margin-left: 8px; }
+
+/* ---------- Tabs (All / Fresh / Artificial, All / Active / Inactive) ---------- */
+.tabs { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+.tabs a.tab {
+    background: #dcdcdc; color: #888; text-decoration: none; font-size: var(--fs-nav); letter-spacing: .5px;
+    padding: 9px 36px; border-radius: 20px; text-transform: uppercase;
+}
+.tabs a.tab.active { background: linear-gradient(135deg, #8a8450, #3d4a2a); color: #fff; box-shadow: 0 3px 8px rgba(0,0,0,.25); }
+
+/* ---------- Tables ---------- */
+.tablebox { background: #fff; border: 1px solid #b8a14f; border-radius: 12px; overflow-x: auto; }
+.tablebox table { width: 100%; border-collapse: collapse; }
+.tablebox thead th {
+    background: #babe9f; color: #4a4f2a; font-weight: 400; font-size: var(--fs-label);
+    text-align: left; padding: 13px 14px; white-space: nowrap;
+}
+.tablebox tbody td {
+    padding: 14px; font-size: var(--fs-body); color: #4a4f2a;
+    border-bottom: 1px solid #eeeeea; vertical-align: middle;
+}
+.tablebox tbody tr:last-child td { border-bottom: none; }
+.empty { text-align: center; color: #888; font-size: var(--fs-body); padding: 40px 0; }
+
+/* ---------- Pager ---------- */
+.pager { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; font-size: var(--fs-body); color: #666; }
+.pager a { color: #4a4f2a; text-decoration: none; padding: 6px 14px; border: 1px solid #c9cfb4; border-radius: 8px; background: #fff; }
+.pager a:hover { background: #e6e9e0; }
+.pager .off { color: #bbb; padding: 6px 14px; border: 1px solid #e5e5e5; border-radius: 8px; }
+
+/* ---------- Dialogs (add / edit) ---------- */
+.modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 50; align-items: center; justify-content: center; padding: 20px; }
+.modal.show { display: flex; }
+.mbox { background: #fff; border-radius: 14px; width: 100%; max-width: 480px; max-height: 92vh; overflow-y: auto; padding: 26px 28px; }
+.mbox h2 { font-size: var(--fs-heading); font-weight: 500; color: #5a5a2a; margin: 0 0 18px; }
+.fld { margin-bottom: 12px; }
+.fld label { display: block; font-size: var(--fs-label); color: #666; margin-bottom: 4px; }
+.fld input, .fld select, .fld textarea {
+    width: 100%; border: 1px solid #d0d0d0; border-radius: 8px; padding: 9px 11px;
+    font-size: var(--fs-body); font-family: inherit; background: #fff;
+}
+.fld input:focus, .fld select:focus, .fld textarea:focus { outline: 2px solid #b8a14f; }
+.fld input[readonly] { background: #f3f3f0; color: #777; }
+.fld textarea { min-height: 70px; resize: vertical; }
+.fld small { display: block; font-size: var(--fs-small); color: #999; margin-top: 3px; }
+.mactions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
+.mbtn { border: none; border-radius: 8px; padding: 9px 22px; font-size: var(--fs-body); cursor: pointer; }
+.mbtn.cancel { background: #e5e5e5; color: #555; }
+.mbtn.save { background: #3d3d2f; color: #fff; }
+.mbtn.save:hover { background: #4a4f2a; }

@@ -1,0 +1,134 @@
+/* ===== Tema customer: olive + maroon ===== */
+:root {
+    --cust-bg:     #f7f7f7;
+    --cust-header: linear-gradient(90deg, #5c5836 0%, #56443a 50%, #4b2c3a 100%);
+    --cust-text:   #3f4228;
+    --cust-max:    1200px;
+    --gap:         clamp(16px, 5vw, 96px);
+    --pad-x:       max(var(--gap), calc((100% - var(--cust-max)) / 2));
+
+    --fs-small: 11px;
+    --fs-menu:  12px;
+    --fs-body:  13px;
+    --fs-card:  16px;
+    --fs-title: 18px;
+    --fs-big:   26px;
+}
+
+* { box-sizing: border-box; }
+
+body.cust {
+    margin: 0; min-height: 100vh; background: var(--cust-bg); color: #3d3d2f;
+    font-family: 'Segoe UI', Arial, sans-serif;
+}
+
+/* ===== Header ===== */
+body.cust .navbar {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 10px 20px; padding: 22px var(--pad-x); background: var(--cust-header); margin-bottom: 32px;
+    box-shadow: 0 4px 14px rgba(0,0,0,.25);
+}
+body.cust .logo { font-family: Georgia, serif; font-size: 22px; letter-spacing: .5px; color: #bdb184; }
+body.cust .nav-links { display: flex; align-items: center; gap: 40px; }
+body.cust .nav-links a { color: #fff; text-decoration: none; font-size: 14px; letter-spacing: .6px; }
+body.cust .nav-links a.active { border-bottom: 1px solid #fff; padding-bottom: 3px; }
+body.cust .nav-links svg { width: 22px; height: 22px; stroke: #fff; fill: none; stroke-width: 1.8; }
+
+body.cust .top { background: transparent; }
+
+/* ===== Content ===== */
+body.cust .cust-main {
+    width: calc(100% - 2 * var(--gap)); max-width: var(--cust-max);
+    margin: 0 auto 60px;
+}
+body.cust .back {
+    display: inline-block; margin: 0 0 14px; color: var(--cust-text);
+    text-decoration: none; font-size: 28px; line-height: 1;
+}
+
+/* ===== Butang filter ===== */
+body.cust .pill { background: #d9d9d9; color: #777; }
+body.cust .pill.active { background: linear-gradient(90deg, #aaa672, #4a5030); color: #fff; }
+
+/* ===== Kad bunga ===== */
+body.cust .grid .card { display: flex; flex-direction: column; }
+body.cust .grid .cardlink { flex: 1; display: flex; flex-direction: column; }
+body.cust .grid .card .info { flex: 1; background: linear-gradient(180deg, #7d7a4d, #2b2e1b); }
+body.cust .grid .card .info .price,
+body.cust .grid .card .info .name { color: #fff; }
+body.cust .grid .card .info .meta { color: #d6d4bc; }
+body.cust .grid .heart svg { stroke: #fff; }
+body.cust .grid .heart.on svg { fill: #e8332a; stroke: #e8332a; }
+body.cust .empty { color: #666; }
+
+/* ===== Butang ===== */
+body.cust .btn-buy,
+body.cust .checkout,
+body.cust .save,
+body.cust .paybtn,
+body.cust .lo-btns .lo-yes {
+    background: linear-gradient(90deg, #8b8756, #3f4228); color: #fff; border: none;
+    border-radius: 30px; box-shadow: 0 3px 8px rgba(0,0,0,.25); letter-spacing: .5px;
+}
+body.cust .btn-cart,
+body.cust .btn-rate,
+body.cust .lo-btns .lo-no {
+    background: #eeeee4; color: #3f4228; border: 1px solid #c9c7a8;
+    border-radius: 30px; letter-spacing: .5px;
+}
+body.cust .btn-buy:hover, body.cust .checkout:hover, body.cust .save:hover, body.cust .paybtn:hover,
+body.cust .btn-cart:hover, body.cust .btn-rate:hover,
+body.cust .lo-btns .lo-yes:hover, body.cust .lo-btns .lo-no:hover { filter: brightness(.95); }
+
+body.cust .qty button { background: #5c5836; }
+body.cust .pick { accent-color: #5c5836; }
+
+/* ===== Page payment ===== */
+body.cust .sect, body.cust .panel, body.cust .sum .tot, body.cust .bar { border-color: #e3e3d8; }
+body.cust .loading { background: rgba(247,247,247,.95); }
+body.cust .spinner { border-color: #dddccb; border-top-color: #4a5030; }
+
+/* ===== Saiz font ===== */
+body.cust, body.cust td, body.cust input, body.cust select, body.cust textarea,
+body.cust .sect input[type=text],
+body.cust .btn, body.cust .save, body.cust .checkout, body.cust .paybtn,
+body.cust .method, body.cust .method b, body.cust .odetails summary,
+body.cust .msg, body.cust .sub, body.cust p.sub, body.cust .content p.sub,
+body.cust .name, body.cust .lname, body.cust .line .nm, body.cust .line .q,
+body.cust .desc, body.cust .ship, body.cust .qty, body.cust .qty span,
+body.cust .spec, body.cust .kv, body.cust .est, body.cust .sect, body.cust .sect label.t,
+body.cust .sum, body.cust .sum .tot, body.cust .dbox, body.cust .dsum .tot,
+body.cust .addr-name, body.cust .addr-text, body.cust .addr-edit,
+body.cust .status, body.cust .ofoot, body.cust .all, body.cust .empty,
+body.cust .none, body.cust .more, body.cust .comment p, body.cust .qr p,
+body.cust .paidbox, body.cust .payerr, body.cust .loading p { font-size: var(--fs-body); }
+
+body.cust small, body.cust th, body.cust .dtable th,
+body.cust .row label, body.cust .pw-field label, body.cust .field label,
+body.cust .hint, body.cust .pw-hint, body.cust .badge, body.cust .soldout,
+body.cust .comment .date, body.cust .info .meta, body.cust .rate,
+body.cust .ohead, body.cust .lqty { font-size: var(--fs-small); }
+
+body.cust .side nav a, body.cust .tabs a, body.cust .pill { font-size: var(--fs-menu); }
+
+body.cust .pw-card h2, body.cust .box h2, body.cust .comments h3, body.cust .writebox h3,
+body.cust h3.hd, body.cust .dbox h4, body.cust .loading h2,
+body.cust .price, body.cust .info .price, body.cust .line .pr,
+body.cust .total, body.cust .bar .total, body.cust .ototal { font-size: var(--fs-card); }
+
+body.cust .content h1, body.cust .main-title, body.cust .detail h1,
+body.cust .card h1 { font-size: var(--fs-title); }
+
+body.cust .detail .price { font-size: var(--fs-big); }
+
+@media (max-width: 900px) {
+    body.cust .nav-links { gap: 26px; }
+}
+
+@media (max-width: 600px) {
+    body.cust .navbar { padding: 18px var(--pad-x); margin-bottom: 22px; }
+    body.cust .logo { font-size: 18px; }
+    body.cust .nav-links { gap: 14px; }
+    body.cust .nav-links a { font-size: 11px; }
+    body.cust .cust-main { margin-bottom: 40px; }
+}
