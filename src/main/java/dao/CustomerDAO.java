@@ -10,31 +10,31 @@ import util.DBConnection;
 
 public class CustomerDAO {
 
-	// Pulangkan Customer kalau (email ATAU username) + password betul, null kalau salah
-	public Customer login(String identifier, String password) throws SQLException {
+    // Pulangkan Customer kalau (email ATAU username) + password betul, null kalau salah
+    public Customer login(String identifier, String password) throws SQLException {
 
-	    String sql = "SELECT Cust_ID, Cust_username, Cust_password, Cust_email, "
-	               + "Cust_name, Cust_numHP, Cust_address "
-	               + "FROM customer "
-	               + "WHERE (LOWER(Cust_username) = LOWER(?) OR LOWER(Cust_email) = LOWER(?)) "
-	               + "AND Cust_password = ?";
+        String sql = "SELECT Cust_ID, Cust_username, Cust_password, Cust_email, "
+                   + "Cust_name, Cust_numHP, Cust_address "
+                   + "FROM customer "
+                   + "WHERE (LOWER(Cust_username) = LOWER(?) OR LOWER(Cust_email) = LOWER(?)) "
+                   + "AND Cust_password = ?";
 
-	    try (Connection con = DBConnection.getConnection();
-	         PreparedStatement ps = con.prepareStatement(sql)) {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
 
-	        ps.setString(1, identifier);
-	        ps.setString(2, identifier);
-	        ps.setString(3, password);
+            ps.setString(1, identifier);
+            ps.setString(2, identifier);
+            ps.setString(3, password);
 
-	        try (ResultSet rs = ps.executeQuery()) {
-	            if (rs.next()) {
-	                return mapCustomer(rs);
-	            }
-	        }
-	    }
-	    return null;
-	}
-	
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return mapCustomer(rs);
+                }
+            }
+        }
+        return null;
+    }
+
     // Cari customer ikut Cust_ID, pulangkan null kalau tak jumpa
     public Customer findById(String custID) throws SQLException {
 
@@ -59,7 +59,7 @@ public class CustomerDAO {
     // Semak sama ada email ni dah didaftarkan
     public boolean emailExists(String email) throws SQLException {
 
-        String sql = "SELECT 1 FROM customer WHERE LOWER(Cust_username) = LOWER(?)";
+        String sql = "SELECT 1 FROM customer WHERE LOWER(Cust_email) = LOWER(?)";
 
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -92,10 +92,27 @@ public class CustomerDAO {
         }
     }
 
+    // Username ni dah dipakai oleh customer lain?
+    public boolean usernameUsedByOther(String username, String custID) throws SQLException {
+
+        String sql = "SELECT 1 FROM customer WHERE LOWER(Cust_username) = LOWER(?) AND Cust_ID <> ?";
+
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, username);
+            ps.setString(2, custID);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
+
     // Email ni dah dipakai oleh customer lain?
     public boolean emailUsedByOther(String email, String custID) throws SQLException {
 
-        String sql = "SELECT 1 FROM customer WHERE LOWER(Cust_username) = LOWER(?) AND Cust_ID <> ?";
+        String sql = "SELECT 1 FROM customer WHERE LOWER(Cust_email) = LOWER(?) AND Cust_ID <> ?";
 
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -109,7 +126,7 @@ public class CustomerDAO {
         }
     }
 
-    // Kemas kini profil. Email juga jadi username untuk login.
+    // Kemas kini profil termasuk username
     public void updateProfile(Customer c) throws SQLException {
 
         String sql = "UPDATE customer SET Cust_name = ?, Cust_numHP = ?, Cust_email = ?, "
@@ -121,7 +138,7 @@ public class CustomerDAO {
             ps.setString(1, c.getCustName());
             ps.setString(2, c.getCustNumHP());
             ps.setString(3, c.getCustEmail());
-            ps.setString(4, c.getCustEmail());
+            ps.setString(4, c.getCustUsername());
             ps.setString(5, c.getCustAddress());
             ps.setString(6, c.getCustID());
             ps.executeUpdate();

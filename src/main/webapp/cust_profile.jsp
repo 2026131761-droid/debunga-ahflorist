@@ -2,8 +2,8 @@
 <%!
     private String esc(String s) {
         if (s == null) return "";
-        return s.replace("&", "&amp;").replace("<", "&lt;")
-                .replace(">", "&gt;").replace("\"", "&quot;");
+        return s.replace("&", "&").replace("<", "<")
+                .replace(">", ">").replace("\"", "");
     }
     private String pick(Object formValue, String dbValue) {
         return (formValue != null) ? (String) formValue : (dbValue == null ? "" : dbValue);
@@ -25,11 +25,11 @@
         return;
     }
 
-    String name     = pick(request.getAttribute("fName"),    c.getCustName());
-    String phone    = pick(request.getAttribute("fPhone"),   c.getCustNumHP());
-    String email    = pick(request.getAttribute("fEmail"),   c.getCustEmail());
-    String address  = pick(request.getAttribute("fAddress"), c.getCustAddress());
-    String username = (c.getCustUsername() == null) ? "" : c.getCustUsername();
+    String name     = pick(request.getAttribute("fName"),     c.getCustName());
+    String username = pick(request.getAttribute("fUsername"), c.getCustUsername());
+    String phone    = pick(request.getAttribute("fPhone"),    c.getCustNumHP());
+    String email    = pick(request.getAttribute("fEmail"),    c.getCustEmail());
+    String address  = pick(request.getAttribute("fAddress"),  c.getCustAddress());
 
     String error = (String) request.getAttribute("error");
     boolean saved = request.getParameter("saved") != null;
@@ -154,7 +154,7 @@
                 </div>
                 <div class="row">
                     <label>USERNAME</label>
-                    <input type="text" id="username" value="<%= esc(username) %>" readonly data-locked="true">
+                    <input type="text" id="username" name="username" maxlength="50" value="<%= esc(username) %>" required <%= ro %>>
                 </div>
                 <div class="row">
                     <label>PHONE. NO</label>
