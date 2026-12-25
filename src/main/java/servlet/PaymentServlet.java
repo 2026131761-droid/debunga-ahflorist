@@ -61,7 +61,15 @@ public class PaymentServlet extends HttpServlet {
                 response.getWriter().write("ERR: " + slotError);
                 return;
             }
-            double total = Math.round((CheckoutHelper.subtotal(items) + d.fee) * 100) / 100.0;
+
+            // Kira jumlah termasuk diskaun voucher jika ada dalam session
+            double subtotal = CheckoutHelper.subtotal(items);
+            Double discountObj = (Double) session.getAttribute("discountAmount");
+            double discount = (discountObj != null && discountObj > 0) ? discountObj : 0.0;
+            if (discount > subtotal) discount = subtotal;
+
+            double total = Math.round((subtotal - discount + d.fee) * 100) / 100.0;
+            if (total < 0) total = 0.0;
 
             String dbMethod;
             String reference;

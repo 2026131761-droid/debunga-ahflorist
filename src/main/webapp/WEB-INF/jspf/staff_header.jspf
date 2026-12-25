@@ -1,7 +1,7 @@
 <%--
   Shared header for all staff and admin pages (sidebar + topbar).
   The including page MUST define first:   String activePage = "analytics";
-  Values: analytics / orders / products / staff / profile
+  Values: analytics / orders / products / vouchers / staff / profile
   esc() is declared in this file, so other pages must not declare esc() again.
   Optional search box: the servlet sets request attributes "searchAction" and "searchValue".
   When a page is ready, replace "#" in staffNav with that page's servlet.
@@ -9,8 +9,8 @@
 <%!
     private String esc(String s) {
         if (s == null) return "";
-        return s.replace("&", "&amp;").replace("<", "&lt;")
-                .replace(">", "&gt;").replace("\"", "&quot;");
+        return s.replace("&", "&").replace("<", "<")
+                .replace(">", ">").replace("\"", "");
     }
 %>
 <%
@@ -29,7 +29,8 @@
     String[][] staffNav = {
         {"analytics", "Sales Analytics",    "StaffDashboardServlet", "<path d=\"M5 20V10M12 20V4M19 20v-7\"/>"},
         {"orders",    "Order Management",   "OrderMgmtServlet", "<path d=\"M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01\"/>"},
-        {"products",  "Product Management", "ProductMgmtServlet", "<path d=\"M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3zM12 12l8-4.5M12 12v9M12 12L4 7.5\"/>"}, 
+        {"products",  "Product Management", "ProductMgmtServlet", "<path d=\"M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3zM12 12l8-4.5M12 12v9M12 12L4 7.5\"/>"},
+        {"vouchers",  "Voucher Management", "VoucherMgmtServlet", "<path d=\"M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z\"/><circle cx=\"7\" cy=\"7\" r=\"1.5\"/>"},
         {"staff",     "Staff Management",   "StaffMgmtServlet", "<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.5a3 3 0 0 1 0 5.6M18 14.5c2 .7 3 2.8 3 5.5\"/>"},
         {"profile",   "My Profile",         "StaffProfileServlet", "<circle cx=\"12\" cy=\"8\" r=\"3.5\"/><path d=\"M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7\"/>"}};
 %>
@@ -57,7 +58,7 @@
                 <form class="search" action="<%= esc(staffSearchAction) %>" method="get">
                     <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
                     <input type="text" name="q" placeholder="Search" maxlength="50" value="<%= esc(staffSearchValue) %>">
-                                        <% if (staffSearchExtraName != null) { %>
+                    <% if (staffSearchExtraName != null) { %>
                         <input type="hidden" name="<%= esc(staffSearchExtraName) %>" value="<%= esc(staffSearchExtraValue) %>">
                     <% } %>
                 </form>

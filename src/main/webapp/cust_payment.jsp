@@ -1,8 +1,8 @@
-<%@ page contentType="text/html; charset=UTF-8" import="java.util.List,model.CartItem,model.Product,model.Customer,util.DeliveryRules" %>
+<%@ page contentType="text/html; charset=UTF-8" import="java.util.List,java.math.BigDecimal,model.CartItem,model.Product,model.Customer,model.Voucher,util.DeliveryRules" %>
 <%!
     private String esc(String s) {
         if (s == null) return "";
-        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
+        return s.replace("&", "&").replace("<", "<").replace(">", ">").replace("\"", "");
     }
     private String money(double v) { return String.format("%.2f", v); }
 %>
@@ -24,16 +24,24 @@
     }
 
     double subtotal = (Double) request.getAttribute("subtotal");
+    double discount = request.getAttribute("discount") != null ? (Double) request.getAttribute("discount") : 0.0;
     double total    = (Double) request.getAttribute("total");
     Customer cust   = (Customer) request.getAttribute("customer");
     boolean paid    = (Boolean) request.getAttribute("paid");
     String payMethod = (String) request.getAttribute("payMethod");
 
+    Voucher appliedVoucher = (Voucher) request.getAttribute("appliedVoucher");
+    @SuppressWarnings("unchecked")
+    List<Voucher> availableVouchers = (List<Voucher>) request.getAttribute("availableVouchers");
+    boolean isFirstOrder = request.getAttribute("isFirstOrder") != null && (Boolean) request.getAttribute("isFirstOrder");
+
     DeliveryRules.Delivery d = (DeliveryRules.Delivery) session.getAttribute("delivery");
     boolean confirmed = d != null;
 
     String flashError = (String) session.getAttribute("flashError");
+    String flashOk    = (String) session.getAttribute("flashOk");
     session.removeAttribute("flashError");
+    session.removeAttribute("flashOk");
 
     String address = confirmed ? d.address : (cust.getCustAddress() == null ? "" : cust.getCustAddress().trim());
     String shipMethod = confirmed ? d.method : "";
@@ -54,6 +62,7 @@
         .box { background: #fff; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.09); margin-bottom: 18px; overflow: hidden; }
         .pad { padding: 20px 24px; }
         .msg { padding: 10px 16px; border-radius: 10px; font-size: 13px; margin-bottom: 14px; background: #f7dcdc; color: #8a2222; }
+        .msg.ok { background: #e5f0dc; color: #3b5a2a; }
         .addr-name { font-size: 14px; font-weight: 600; }
         .addr-name span { font-weight: 400; color: #888; margin-left: 6px; }
         textarea.addr { width: 100%; margin-top: 8px; border: 1px solid #d0d0d0; border-radius: 8px; padding: 9px 11px;
@@ -89,7 +98,22 @@
         .paybtn:disabled { opacity: .5; cursor: not-allowed; }
         .payerr { color: #a33; font-size: 12px; margin-top: 8px; min-height: 14px; }
         .paidbox { background: #e5f0dc; color: #3b5a2a; border-radius: 8px; padding: 12px 16px; font-size: 13px; }
+
+        /* Bahagian Voucher */
+        .v-row { display: flex; gap: 8px; }
+        .v-row input[type=text] { flex: 1; border: 1px solid #d0d0d0; border-radius: 8px; padding: 9px 12px; font-size: 13px; font-family: inherit; text-transform: uppercase; min-width: 0; }
+        .v-applied { display: flex; justify-content: space-between; align-items: center; background: #e5f0dc; color: #3b5a2a; border-radius: 8px; padding: 10px 12px; font-size: 13px; }
+        .v-rm { background: none; border: none; color: #8a2222; font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: underline; }
+        .v-first { font-size: 12px; color: #6b5a2a; background: #fdf6e3; border: 1px solid #f0dfb4; border-radius: 8px; padding: 8px 12px; margin-top: 10px; }
+        .v-list { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+        .v-chip { display: flex; justify-content: space-between; align-items: center; gap: 10px; border: 1px dashed #c9c7a8; background: #fafaf6; border-radius: 8px; padding: 8px 12px; font-size: 12px; }
+        .v-chip b { color: #3f4228; letter-spacing: .3px; }
+        .v-chip small { color: #666; display: block; margin-top: 2px; }
+        .v-use { background: #fff; border: 1px solid #4a4f2a; color: #4a4f2a; border-radius: 6px; padding: 5px 12px; font-size: 11px; font-weight: 600; cursor: pointer; }
+        .v-use:hover { background: #4a4f2a; color: #fff; }
+
         .sum { display: grid; grid-template-columns: 1fr auto; row-gap: 12px; font-size: 13px; }
+        .sum .disc { color: #2b6a30; font-weight: 500; }
         .sum .tot { border-top: 1px solid #f3dde1; padding-top: 10px; font-weight: 600; }
         .bar { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid #f3c9d0; padding: 14px var(--pad-x); }
         .bar-in { display: flex; justify-content: flex-end; align-items: center; gap: 22px; }
@@ -118,7 +142,8 @@
 </form>
 
 <div class="cust-main">
-    <a class="back" href="CartServlet" title="Back to cart">&#8592;</a>
+    <a class="back" href="CartServlet" title="Back to cart">←</a>
+    <% if (flashOk != null)    { %><div class="msg ok"><%= esc(flashOk) %></div><% } %>
     <% if (flashError != null) { %><div class="msg"><%= esc(flashError) %></div><% } %>
 
     <div class="pay-grid">
@@ -171,6 +196,55 @@
         </div>
 
         <div>
+            <!-- Kotak Voucher -->
+            <div class="box pad">
+                <h3 class="hd">Voucher</h3>
+                <% if (appliedVoucher != null) { %>
+                    <div class="v-applied">
+                        <span>✓ <b><%= esc(appliedVoucher.getCode()) %></b> applied (-RM <%= money(discount) %>)</span>
+                        <form action="CheckoutServlet" method="post" style="margin:0">
+                            <input type="hidden" name="action" value="removeVoucher">
+                            <button type="submit" class="v-rm">Remove</button>
+                        </form>
+                    </div>
+                <% } else { %>
+                    <form action="CheckoutServlet" method="post" class="v-row">
+                        <input type="hidden" name="action" value="applyVoucher">
+                        <input type="text" name="voucherCode" maxlength="30" placeholder="Enter voucher code" required>
+                        <button type="submit" class="paybtn">Apply</button>
+                    </form>
+
+                    <% if (isFirstOrder) { %>
+                        <div class="v-first">First-time shopper? Apply <b>WELCOME5</b> for RM5 OFF!</div>
+                    <% } %>
+
+                    <% if (availableVouchers != null && !availableVouchers.isEmpty()) { %>
+                        <div class="v-list">
+                            <% for (Voucher v : availableVouchers) {
+                                   String discLbl = "PERCENT".equalsIgnoreCase(v.getDiscountType())
+                                           ? v.getDiscountValue().stripTrailingZeros().toPlainString() + "% OFF"
+                                           : String.format("RM %.2f OFF", v.getDiscountValue());
+                                   BigDecimal minS = v.getMinSpend() != null ? v.getMinSpend() : BigDecimal.ZERO;
+                                   String minLbl = minS.compareTo(BigDecimal.ZERO) > 0
+                                           ? String.format("Min. spend RM %.2f", minS) : "No min. spend";
+                            %>
+                                <div class="v-chip">
+                                    <div>
+                                        <b><%= esc(v.getCode()) %></b> · <%= esc(discLbl) %>
+                                        <small><%= esc(minLbl) %></small>
+                                    </div>
+                                    <form action="CheckoutServlet" method="post" style="margin:0">
+                                        <input type="hidden" name="action" value="applyVoucher">
+                                        <input type="hidden" name="voucherCode" value="<%= esc(v.getCode()) %>">
+                                        <button type="submit" class="v-use">Use</button>
+                                    </form>
+                                </div>
+                            <% } %>
+                        </div>
+                    <% } %>
+                <% } %>
+            </div>
+
             <div class="box pad">
                 <h3 class="hd">Payment Methods</h3>
                 <div class="note" id="needConfirm" <%= confirmed ? "hidden" : "" %>>Confirm your delivery details before paying.</div>
@@ -211,7 +285,7 @@
                 </div>
 
                 <div class="paidbox" id="paidBox" <%= paid ? "" : "hidden" %>>
-                    &#10003; Payment recorded (<span id="paidMethod"><%= paid ? esc(payMethod) : "" %></span>).
+                    ✓ Payment recorded (<span id="paidMethod"><%= paid ? esc(payMethod) : "" %></span>).
                     Please press Check Out to confirm your order.
                 </div>
             </div>
@@ -220,6 +294,10 @@
                 <h3 class="hd">Payment Details</h3>
                 <div class="sum">
                     <div>Item Subtotal</div><div>RM <%= money(subtotal) %></div>
+                    <% if (discount > 0 && appliedVoucher != null) { %>
+                        <div class="disc">Voucher Discount (<%= esc(appliedVoucher.getCode()) %>)</div>
+                        <div class="disc">-RM <%= money(discount) %></div>
+                    <% } %>
                     <div>Delivery Subtotal (excl. sst)<%= confirmed && d.area != null ? " - " + d.area : "" %></div><div><%= fee %></div>
                     <div class="tot">Total (<%= items.size() %>) Item(s)</div><div class="tot">RM <%= money(total) %></div>
                 </div>

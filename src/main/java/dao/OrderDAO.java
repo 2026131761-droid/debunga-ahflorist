@@ -14,13 +14,25 @@ import util.DeliveryRules;
 
 public class OrderDAO {
 
-    // Everything happens in one transaction: if one step fails, everything is rolled back.
+    // Versi lama (kekalkan supaya fail lain yang panggil tanpa voucher tak error)
     public Order placeOrder(String custID, List<CartItem> items, String payMethod, String payReference,
                             double expectedTotal, DeliveryRules.Delivery d)
+            throws SQLException, OrderException {
+        return placeOrder(custID, items, payMethod, payReference, expectedTotal, d, null, 0.0);
+    }
+
+    // Versi baru: sokong voucher_code & discount_amount
+    // Everything happens in one transaction: if one step fails, everything is rolled back.
+    public Order placeOrder(String custID, List<CartItem> items, String payMethod, String payReference,
+                            double expectedTotal, DeliveryRules.Delivery d,
+                            String voucherCode, double discountAmount)
             throws SQLException, OrderException {
 
         Date reqDate = Date.valueOf(d.date);
         String details = (d.message == null || d.message.isEmpty()) ? null : d.message;
+        String cleanVoucher = (voucherCode == null || voucherCode.trim().isEmpty())
+                ? null : voucherCode.trim().toUpperCase();
+        double safeDiscount = (discountAmount > 0) ? discountAmount : 0.0;
 
         try (Connection con = DBConnection.getConnection()) {
             con.setAutoCommit(false);
@@ -52,7 +64,14 @@ public class OrderDAO {
                     }
                 }
 
-                double total = Math.round((subtotal + d.fee) * 100) / 100.0;
+                // Pastikan diskaun tak melebihi subtotal
+                if (safeDiscount > subtotal) {
+                    safeDiscount = subtotal;
+                }
+
+                double total = Math.round((subtotal - safeDiscount + d.fee) * 100) / 100.0;
+                if (total < 0) total = 0.0;
+
                 if (Math.abs(total - expectedTotal) > 0.005) {
                     throw new OrderException("The price changed after you paid. Please pay again.", true);
                 }
@@ -61,8 +80,8 @@ public class OrderDAO {
                 String orderID;
                 String orderSql = "INSERT INTO orders (Order_reqDate, Order_reqTime, Order_details, "
                                 + "Order_quantity, Order_Total, Order_status, Cust_ID, "
-                                + "Order_method, Order_area, Order_shipFee) "
-                                + "VALUES (?, ?, ?, ?, ?, 'Pending', ?, ?, ?, ?)";
+                                + "Order_method, Order_area, Order_shipFee, voucher_code, discount_amount) "
+                                + "VALUES (?, ?, ?, ?, ?, 'Pending', ?, ?, ?, ?, ?, ?)";
                 try (PreparedStatement ps = con.prepareStatement(orderSql, new String[] { "order_id" })) {
                     ps.setDate(1, reqDate);
                     ps.setString(2, d.time);
@@ -73,6 +92,8 @@ public class OrderDAO {
                     ps.setString(7, d.method);
                     ps.setString(8, d.area);
                     ps.setDouble(9, d.fee);
+                    ps.setString(10, cleanVoucher);
+                    ps.setDouble(11, safeDiscount);
                     ps.executeUpdate();
                     try (ResultSet k = ps.getGeneratedKeys()) {
                         k.next();

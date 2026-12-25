@@ -1,6 +1,8 @@
 package servlet;
 
 import java.io.IOException;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -14,6 +16,7 @@ import dao.CartDAO;
 import dao.CustomerDAO;
 import dao.OrderDAO;
 import dao.OrderException;
+import dao.VoucherDAO;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -23,6 +26,7 @@ import jakarta.servlet.http.HttpSession;
 import model.CartItem;
 import model.Customer;
 import model.Order;
+import model.Voucher;
 import util.CheckoutHelper;
 import util.DeliveryRules;
 
@@ -34,6 +38,7 @@ public class CheckoutServlet extends HttpServlet {
     private final CustomerDAO customerDAO = new CustomerDAO();
     private final OrderDAO orderDAO = new OrderDAO();
     private final CartDAO cartDAO = new CartDAO();
+    private final VoucherDAO voucherDAO = new VoucherDAO();
 
     private boolean isCustomer(HttpSession session) {
         return session != null && "customer".equals(session.getAttribute("userRole"));
@@ -43,6 +48,25 @@ public class CheckoutServlet extends HttpServlet {
         session.removeAttribute("payMethod");
         session.removeAttribute("payRef");
         session.removeAttribute("payAmount");
+    }
+
+    private void clearVoucher(HttpSession session) {
+        session.removeAttribute("appliedVoucher");
+        session.removeAttribute("discountAmount");
+    }
+
+    // Kira nilai diskaun berdasarkan jenis (FIXED atau PERCENT)
+    private double calcDiscount(Voucher v, double subtotal) {
+        if (v == null || v.getDiscountValue() == null) return 0.0;
+        double disc;
+        if ("PERCENT".equalsIgnoreCase(v.getDiscountType())) {
+            disc = subtotal * (v.getDiscountValue().doubleValue() / 100.0);
+        } else {
+            disc = v.getDiscountValue().doubleValue();
+        }
+        // Diskaun tidak boleh melebihi subtotal
+        if (disc > subtotal) disc = subtotal;
+        return BigDecimal.valueOf(disc).setScale(2, RoundingMode.HALF_UP).doubleValue();
     }
 
     // Papar halaman payment
@@ -57,13 +81,14 @@ public class CheckoutServlet extends HttpServlet {
         }
 
         try {
+            String custID = (String) session.getAttribute("userID");
             List<CartItem> items = CheckoutHelper.selectedItems(session);
             if (items.isEmpty()) {
                 response.sendRedirect("CartServlet");
                 return;
             }
 
-            Customer customer = customerDAO.findById((String) session.getAttribute("userID"));
+            Customer customer = customerDAO.findById(custID);
             if (customer == null) {
                 response.sendRedirect("cust_login.jsp");
                 return;
@@ -71,7 +96,29 @@ public class CheckoutServlet extends HttpServlet {
 
             DeliveryRules.Delivery d = (DeliveryRules.Delivery) session.getAttribute("delivery");
             double subtotal = CheckoutHelper.subtotal(items);
-            double total = subtotal + (d == null ? 0 : d.fee);
+
+            // Semak voucher aktif & status first order
+            boolean isFirstOrder = voucherDAO.isFirstOrder(custID);
+            List<Voucher> availableVouchers = voucherDAO.findActiveForCustomer(isFirstOrder);
+
+            // Ambil voucher yang sedang dipakai dalam session (jika ada)
+            Voucher appliedVoucher = (Voucher) session.getAttribute("appliedVoucher");
+            double discount = 0.0;
+            if (appliedVoucher != null) {
+                double minS = appliedVoucher.getMinSpend() != null
+                        ? appliedVoucher.getMinSpend().doubleValue() : 0.0;
+                if (subtotal < minS) {
+                    clearVoucher(session);
+                    appliedVoucher = null;
+                } else {
+                    discount = calcDiscount(appliedVoucher, subtotal);
+                    session.setAttribute("discountAmount", discount);
+                }
+            }
+
+            double deliveryFee = (d == null ? 0 : d.fee);
+            double total = subtotal - discount + deliveryFee;
+            if (total < 0) total = 0;
 
             // Bayaran dah dibuat tapi jumlah berubah? Minta bayar semula.
             Double paidAmount = (Double) session.getAttribute("payAmount");
@@ -83,6 +130,10 @@ public class CheckoutServlet extends HttpServlet {
 
             request.setAttribute("items", items);
             request.setAttribute("subtotal", subtotal);
+            request.setAttribute("discount", discount);
+            request.setAttribute("appliedVoucher", appliedVoucher);
+            request.setAttribute("availableVouchers", availableVouchers);
+            request.setAttribute("isFirstOrder", isFirstOrder);
             request.setAttribute("total", total);
             request.setAttribute("customer", customer);
             request.setAttribute("paid", session.getAttribute("payMethod") != null);
@@ -114,6 +165,17 @@ public class CheckoutServlet extends HttpServlet {
             saveDelivery(request, response, session);
             return;
         }
+        if ("applyVoucher".equals(action)) {
+            applyVoucher(request, response, session);
+            return;
+        }
+        if ("removeVoucher".equals(action)) {
+            clearVoucher(session);
+            clearPayment(session);
+            session.setAttribute("flashOk", "Voucher removed.");
+            response.sendRedirect("CheckoutServlet");
+            return;
+        }
         if ("place".equals(action)) {
             placeOrder(request, response, session);
             return;
@@ -127,8 +189,69 @@ public class CheckoutServlet extends HttpServlet {
         }
         session.setAttribute("checkoutIDs", new ArrayList<>(Arrays.asList(ids)));
         session.removeAttribute("delivery");
+        clearVoucher(session);
         clearPayment(session);
         response.sendRedirect("CheckoutServlet");
+    }
+
+    // Semak & apply kod voucher
+    private void applyVoucher(HttpServletRequest request, HttpServletResponse response, HttpSession session)
+            throws IOException {
+
+        String code = trim(request.getParameter("voucherCode")).toUpperCase();
+        if (code.isEmpty()) {
+            fail(session, response, "Please enter a voucher code.");
+            return;
+        }
+
+        try {
+            String custID = (String) session.getAttribute("userID");
+            List<CartItem> items = CheckoutHelper.selectedItems(session);
+            if (items.isEmpty()) {
+                response.sendRedirect("CartServlet");
+                return;
+            }
+            double subtotal = CheckoutHelper.subtotal(items);
+
+            Voucher v = voucherDAO.findByCode(code);
+            if (v == null || !v.isActive()) {
+                fail(session, response, "Invalid or inactive voucher code.");
+                return;
+            }
+
+            if (v.getExpiryDate() != null && v.getExpiryDate().toLocalDate().isBefore(LocalDate.now(DeliveryRules.ZONE))) {
+                fail(session, response, "This voucher has expired.");
+                return;
+            }
+
+            if ("WELCOME5".equalsIgnoreCase(v.getCode()) && !voucherDAO.isFirstOrder(custID)) {
+                fail(session, response, "Voucher WELCOME5 is only valid for first-time purchases.");
+                return;
+            }
+
+            if ("PETALPERK".equalsIgnoreCase(v.getCode())) {
+                fail(session, response, "Voucher PETALPERK is strictly for staff accounts.");
+                return;
+            }
+
+            double minSpend = v.getMinSpend() != null ? v.getMinSpend().doubleValue() : 0.0;
+            if (subtotal < minSpend) {
+                fail(session, response, String.format("Minimum spend of RM %.2f is required for %s.", minSpend, v.getCode()));
+                return;
+            }
+
+            double discount = calcDiscount(v, subtotal);
+            session.setAttribute("appliedVoucher", v);
+            session.setAttribute("discountAmount", discount);
+            clearPayment(session); // jumlah berubah, minta bayar semula
+
+            session.setAttribute("flashOk", String.format("Voucher %s applied (-RM %.2f)!", v.getCode(), discount));
+            response.sendRedirect("CheckoutServlet");
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+            fail(session, response, "Could not apply voucher: " + e.getMessage());
+        }
     }
 
     // Semak dan simpan pilihan delivery / post
@@ -180,10 +303,15 @@ public class CheckoutServlet extends HttpServlet {
                 return;
             }
 
+            Voucher appliedVoucher = (Voucher) session.getAttribute("appliedVoucher");
+            String voucherCode = (appliedVoucher != null) ? appliedVoucher.getCode() : null;
+            Double discObj = (Double) session.getAttribute("discountAmount");
+            double discountAmount = (discObj != null) ? discObj : 0.0;
+
             Order order;
             try {
                 order = orderDAO.placeOrder((String) session.getAttribute("userID"), items,
-                        payMethod, payRef, payAmount, d);
+                        payMethod, payRef, payAmount, d, voucherCode, discountAmount);
             } catch (OrderException e) {
                 if (e.isResetPayment()) clearPayment(session);
                 fail(session, response, e.getMessage());
@@ -203,6 +331,7 @@ public class CheckoutServlet extends HttpServlet {
             }
             session.removeAttribute("checkoutIDs");
             session.removeAttribute("delivery");
+            clearVoucher(session);
             clearPayment(session);
 
             session.setAttribute("lastOrder", order);
