@@ -1,12 +1,11 @@
 package servlet;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.sql.Blob;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.Arrays;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -16,7 +15,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import util.DBConnection;
 import util.ImageUploader;
 
-// Serves images/products/<Prod_ID> straight from the Prod_Image BLOB column.
 @WebServlet("/images/products/*")
 public class ProductImageServlet extends HttpServlet {
 
@@ -33,14 +31,13 @@ public class ProductImageServlet extends HttpServlet {
         }
         id = id.substring(1);
 
-        // Product IDs look like PRD0001
         if (!id.matches("[A-Za-z0-9]{1,10}")) {
             response.sendError(HttpServletResponse.SC_NOT_FOUND);
             return;
         }
 
         try (Connection con = DBConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement("SELECT Prod_Image FROM product WHERE Prod_ID = ?")) {
+             PreparedStatement ps = con.prepareStatement("SELECT prod_image FROM product WHERE prod_id = ?")) {
 
             ps.setString(1, id);
 
@@ -50,23 +47,21 @@ public class ProductImageServlet extends HttpServlet {
                     return;
                 }
 
-                Blob blob = rs.getBlob(1);
-                if (blob == null || blob.length() == 0) {
+                byte[] img = rs.getBytes(1);
+                if (img == null || img.length == 0) {
                     response.sendError(HttpServletResponse.SC_NOT_FOUND);
                     return;
                 }
 
-                byte[] head = blob.getBytes(1, (int) Math.min(12, blob.length()));
+                byte[] head = Arrays.copyOf(img, Math.min(12, img.length));
                 String mime = ImageUploader.mimeType(head);
 
-                response.setContentType(mime != null ? mime : "application/octet-stream");
-                response.setContentLengthLong(blob.length());
-                response.setHeader("Cache-Control", "no-cache");          // always show the latest image
+                response.setContentType(mime != null ? mime : "image/jpeg");
+                response.setContentLength(img.length);
+                response.setHeader("Cache-Control", "no-cache");
                 response.setHeader("X-Content-Type-Options", "nosniff");
 
-                try (InputStream in = blob.getBinaryStream()) {
-                    in.transferTo(response.getOutputStream());
-                }
+                response.getOutputStream().write(img);
             }
 
         } catch (SQLException e) {

@@ -1,6 +1,5 @@
 package dao;
 
-import java.io.ByteArrayInputStream;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -145,7 +144,7 @@ public class ProductMgmtDAO {
                            + "Prod_size, Prod_Description, Prod_Colour, Prod_Image) "
                            + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
 
-                try (PreparedStatement ps = con.prepareStatement(sql, new String[] { "PROD_ID" })) {
+                try (PreparedStatement ps = con.prepareStatement(sql, new String[] { "prod_id" })) {
                     ps.setString(1, p.getProdName());
                     ps.setString(2, p.getProdCategory());
                     ps.setDouble(3, p.getProdPrice());
@@ -153,10 +152,10 @@ public class ProductMgmtDAO {
                     ps.setString(5, p.getProdSize());
                     ps.setString(6, p.getProdDescription());
                     ps.setString(7, p.getProdColour());
-                    if (image != null) {
-                        ps.setBinaryStream(8, new ByteArrayInputStream(image), image.length);
+                    if (image != null && image.length > 0) {
+                        ps.setBytes(8, image);
                     } else {
-                        ps.setNull(8, Types.BLOB);
+                        ps.setNull(8, Types.BINARY);
                     }
                     ps.executeUpdate();
 
@@ -202,7 +201,7 @@ public class ProductMgmtDAO {
             try {
                 String sql = "UPDATE product SET Prod_name = ?, Prod_Price = ?, Prod_Stock = ?, "
                            + "Prod_size = ?, Prod_Description = ?, Prod_Colour = ?"
-                           + (newImage != null ? ", Prod_Image = ?" : "")
+                           + (newImage != null && newImage.length > 0 ? ", Prod_Image = ?" : "")
                            + " WHERE Prod_ID = ?";
 
                 try (PreparedStatement ps = con.prepareStatement(sql)) {
@@ -213,8 +212,8 @@ public class ProductMgmtDAO {
                     ps.setString(i++, p.getProdSize());
                     ps.setString(i++, p.getProdDescription());
                     ps.setString(i++, p.getProdColour());
-                    if (newImage != null) {
-                        ps.setBinaryStream(i++, new ByteArrayInputStream(newImage), newImage.length);
+                    if (newImage != null && newImage.length > 0) {
+                        ps.setBytes(i++, newImage);
                     }
                     ps.setString(i, p.getProdID());
                     ps.executeUpdate();
