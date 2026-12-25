@@ -63,7 +63,7 @@ public class OrderDAO {
                                 + "Order_quantity, Order_Total, Order_status, Cust_ID, "
                                 + "Order_method, Order_area, Order_shipFee) "
                                 + "VALUES (?, ?, ?, ?, ?, 'Pending', ?, ?, ?, ?)";
-                try (PreparedStatement ps = con.prepareStatement(orderSql, new String[] { "ORDER_ID" })) {
+                try (PreparedStatement ps = con.prepareStatement(orderSql, new String[] { "order_id" })) {
                     ps.setDate(1, reqDate);
                     ps.setString(2, d.time);
                     ps.setString(3, details);
@@ -84,7 +84,7 @@ public class OrderDAO {
                 String payID;
                 String paySql = "INSERT INTO payment (Pay_status, Pay_method, Pay_date, Pay_amount, Pay_reference, Order_ID) "
                               + "VALUES ('paid', ?, CURRENT_TIMESTAMP, ?, ?, ?)";
-                try (PreparedStatement ps = con.prepareStatement(paySql, new String[] { "PAY_ID" })) {
+                try (PreparedStatement ps = con.prepareStatement(paySql, new String[] { "pay_id" })) {
                     ps.setString(1, payMethod);
                     ps.setDouble(2, total);
                     ps.setString(3, payReference);

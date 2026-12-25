@@ -152,7 +152,7 @@ public class ReviewDAO {
                 String revID;
                 try (PreparedStatement ps = con.prepareStatement(
                         "INSERT INTO review (Rev_Text, Rev_Rating) VALUES (?, ?)",
-                        new String[] { "REV_ID" })) {
+                        new String[] { "rev_id" })) {
                     ps.setString(1, text);
                     ps.setInt(2, rating);
                     ps.executeUpdate();

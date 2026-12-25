@@ -157,7 +157,7 @@ public class StaffMgmtDAO {
                    + "VALUES ('staff', ?, ?, ?, ?, ?, ?, 'Active')";
 
         try (Connection con = DBConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql, new String[] { "STAFF_ID" })) {
+             PreparedStatement ps = con.prepareStatement(sql, new String[] { "staff_id" })) {
 
             ps.setString(1, email);
             ps.setString(2, password);
