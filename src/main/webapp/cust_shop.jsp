@@ -1,4 +1,4 @@
-<%@ page contentType="text/html; charset=UTF-8" import="java.util.List, java.util.Collection,model.Product" %>
+<%@ page contentType="text/html; charset=UTF-8" import="java.util.List, java.util.Collection, model.Product" %>
 <%!
     private String esc(String s) {
         if (s == null) return "";
@@ -29,8 +29,6 @@
     String type = (String) request.getAttribute("type");
     if (type == null) type = "all";
 
-    // Optional: kalau ShopServlet hantar senarai prodID wishlist (attribute "wishedIDs"),
-    // love akan jadi merah. Kalau tiada, love kekal kosong (tak error).
     Object wishedObj = request.getAttribute("wishedIDs");
     Collection<?> wishedIDs = (wishedObj instanceof Collection) ? (Collection<?>) wishedObj : null;
 
@@ -44,70 +42,159 @@
     <title>Shop - AH Florist</title>
     <link rel="stylesheet" href="css/cust.css">
     <style>
+        /* ===== BANNER SLIDESHOW ===== */
+        .banner-slider {
+            position: relative;
+            width: 100%;
+            margin: 0 0 26px;
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.12);
+            background: #536040;
+        }
+        .banner-track {
+            display: flex;
+            transition: transform 0.6s ease-in-out;
+        }
+        .banner-slide {
+            min-width: 100%;
+            display: block;
+        }
+        .banner-slide img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        .banner-dots {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 8px;
+            z-index: 2;
+        }
+        .banner-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            border: none;
+            padding: 0;
+            background: rgba(255, 255, 255, 0.5);
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+        .banner-dot.active {
+            background: #fff;
+            width: 22px;
+            border-radius: 999px;
+        }
+
+        /* ===== BARIS SORT, FILTER & SEARCH ===== */
         .toolbar {
             display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-            gap: 16px 40px; margin: 0 0 32px;
+            gap: 14px 24px; margin: 0 0 32px;
         }
-        .searchbox { position: relative; width: 100%; max-width: 300px; margin-left: auto; }
+        .filter-left {
+            display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+        }
+
+        /* Dropdown Sort by */
+        .sort-select {
+            appearance: none; -webkit-appearance: none;
+            background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%234a4f2a' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;
+            border: 1.5px solid #4a4f2a; border-radius: 30px;
+            padding: 9px 36px 9px 18px; font: inherit; font-size: 12px; color: #333;
+            cursor: pointer; outline: none; transition: box-shadow .2s;
+        }
+        .sort-select:focus { box-shadow: 0 0 0 3px rgba(74,79,42,.15); }
+
+        /* Butang Filter: All, Fresh, Artificial */
+        .pill {
+            padding: 9px 28px; border-radius: 30px;
+            background: #fff; color: #4a4f2a; border: 1.5px solid #4a4f2a;
+            font-size: 12px; font-weight: 600; letter-spacing: .5px;
+            text-decoration: none; text-transform: uppercase;
+            transition: all .25s ease;
+        }
+        .pill:hover { background: #f4f5ed; }
+        .pill.active {
+            background: linear-gradient(135deg, #8b8f5e 0%, #464a28 100%);
+            color: #fff; border-color: transparent;
+            box-shadow: 0 3px 8px rgba(0,0,0,.18);
+        }
+
+        /* Search Bar dengan Ikon Kanta */
+        .searchbox { position: relative; width: 100%; max-width: 280px; margin-left: auto; }
         .searchbox svg {
-            position: absolute; left: 18px; top: 50%; transform: translateY(-50%);
-            width: 14px; height: 14px; fill: none; stroke: #8a6a5a; stroke-width: 2.2;
+            position: absolute; left: 16px; top: 50%; transform: translateY(-50%);
+            width: 14px; height: 14px; fill: none; stroke: #6b4c4c; stroke-width: 2.2;
             stroke-linecap: round; pointer-events: none;
         }
         .search {
-            display: block; width: 100%; height: 36px; box-sizing: border-box; margin: 0;
-            padding: 0 20px 0 40px; font: inherit; font-size: 12px; letter-spacing: .5px;
-            color: #8a6a5a; background: rgba(255,255,255,.7);
-            border: 1px solid #ddd; border-radius: 30px; outline: none;
-            transition: background .2s, border-color .2s, box-shadow .2s;
+            display: block; width: 100%; height: 38px; box-sizing: border-box; margin: 0;
+            padding: 0 18px 0 38px; font: inherit; font-size: 12px; letter-spacing: .4px;
+            color: #333; background: #fff;
+            border: 1px solid #d5d5d5; border-radius: 30px; outline: none;
+            transition: border-color .2s, box-shadow .2s;
         }
-        .search:hover { background: #fdf0f2; border-color: #e8a9b4; cursor: pointer; }
         .search:focus {
-            background: #fff; border-color: #916F54; cursor: text;
-            box-shadow: 0 0 0 3px rgba(145,111,84,.2);
+            border-color: #4a4f2a;
+            box-shadow: 0 0 0 3px rgba(74,79,42,.15);
         }
 
-        .filters { display: flex; flex-wrap: wrap; gap: 14px; margin: 0; }
-        .pill {
-            padding: 10px 36px; border-radius: 30px; background: rgba(255,255,255,.7); color: #8a6a5a;
-            font-size: 12px; letter-spacing: .5px; text-decoration: none; text-transform: uppercase;
-        }
-        .pill.active {
-            background: linear-gradient(135deg, #EE8F8F, #916F54); color: #fff;
-            box-shadow: 0 3px 8px rgba(0,0,0,.25);
-        }
-
+        /* ===== GRID & KAD PRODUK ===== */
         .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
-        .card { background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.15); position: relative; }
-        .cardlink { display: block; color: inherit; text-decoration: none; }
-        .photo { width: 100%; aspect-ratio: 3 / 4; background: #e4e4e4; overflow: hidden; position: relative; }
-        .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
-        .soldout {
-            position: absolute; top: 10px; left: 10px; background: rgba(0,0,0,.65);
-            color: #fff; font-size: 10px; padding: 4px 10px; border-radius: 12px; letter-spacing: .5px;
+        .card {
+            background: #fff; box-shadow: 0 3px 12px rgba(0,0,0,.12);
+            position: relative; overflow: hidden; display: flex; flex-direction: column;
+            opacity: 0; transform: translateY(26px);
+            transition: opacity .55s ease, transform .55s ease;
         }
-        .info { padding: 12px 14px 16px; }
-        .info .price { font-size: 16px; font-weight: 500; }
-        .info .name  { font-size: 13px; color: #666; margin-top: 2px; padding-right: 26px; }
-        .info .meta  { font-size: 12px; color: #999; margin-top: 6px; }
+        .card.visible { opacity: 1; transform: translateY(0); }
+
+        .cardlink { display: flex; flex-direction: column; height: 100%; color: inherit; text-decoration: none; }
+        .photo { width: 100%; aspect-ratio: 3 / 4; background: #e4e4e4; overflow: hidden; position: relative; }
+        .photo img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .35s ease; }
+        .card:hover .photo img { transform: scale(1.04); }
+
+        /* Label Atas Gambar */
+        .badge {
+            position: absolute; top: 12px; left: 12px; z-index: 2;
+            padding: 5px 12px; border-radius: 999px;
+            font-size: 10px; font-weight: 700; letter-spacing: .6px;
+            text-transform: uppercase; color: #fff;
+        }
+        .badge.bestseller { background: #5b2632; }
+        .badge.new        { background: #5d5f36; }
+        .badge.soldout    { background: rgba(0,0,0,.68); }
+
+        /* Bahagian Bawah Kad (Gradient Olive) */
+        .info {
+            flex: 1; padding: 14px 16px 16px;
+            background: linear-gradient(180deg, #757749 0%, #3d3e21 100%);
+            color: #fff;
+        }
+        .info .price { font-size: 16px; font-weight: 700; }
+        .info .name  { font-size: 13px; color: #f6f6f2; margin-top: 3px; padding-right: 28px; font-weight: 500; }
+        .info .meta  { font-size: 11px; color: rgba(255,255,255,.82); margin-top: 4px; }
         .empty { text-align: center; color: #7a6055; padding: 60px 0; font-size: 15px; grid-column: 1 / -1; }
 
         /* Butang love */
-        .wishform { position: absolute; right: 12px; bottom: 12px; margin: 0; z-index: 2; }
+        .wishform { position: absolute; right: 14px; bottom: 14px; margin: 0; z-index: 2; }
         .heart { background: none; border: none; cursor: pointer; padding: 0; }
-        .heart svg { width: 22px; height: 22px; stroke: #3d3d2f; stroke-width: 1.6; fill: none; }
-        .heart:hover svg { stroke: #e02020; }
-        .heart.on svg { fill: #e02020; stroke: #e02020; }
-        .heart:disabled { opacity: .5; cursor: wait; }   /* TAMBAH: masa tunggu respons */
+        .heart svg { width: 22px; height: 22px; stroke: #fff; stroke-width: 1.7; fill: none; }
+        .heart:hover svg { stroke: #ffd1d1; }
+        .heart.on svg { fill: #ff4d4d; stroke: #ff4d4d; }
+        .heart:disabled { opacity: .5; cursor: wait; }
 
-        /* Tab */
+        /* Tab & Mobile */
         @media (max-width: 1000px) { .grid { grid-template-columns: repeat(3, 1fr); } }
-        /* Mobile */
         @media (max-width: 700px) {
             .grid { grid-template-columns: repeat(2, 1fr); gap: 14px; }
-            .pill { padding: 9px 22px; }
-            .info { padding: 10px 10px 14px; }
-            .filters { justify-content: center; width: 100%; }
+            .pill { padding: 8px 20px; }
+            .info { padding: 12px 12px 14px; }
+            .filter-left { justify-content: center; width: 100%; }
             .searchbox { max-width: none; }
         }
     </style>
@@ -117,9 +204,29 @@
 <%@ include file="/WEB-INF/jspf/cust_header.jspf" %>
 
     <div class="cust-main">
+        <!-- BANNER SLIDESHOW -->
+        <div class="banner-slider" id="bannerSlider">
+            <div class="banner-track" id="bannerTrack">
+                <div class="banner-slide">
+                    <img src="images/banner1.png" alt="Banner 1">
+                </div>
+                <div class="banner-slide">
+                    <img src="images/banner2.png" alt="Banner 2">
+                </div>
+            </div>
+            <div class="banner-dots" id="bannerDots"></div>
+        </div>
 
+        <!-- TOOLBAR: SORT, FILTER & SEARCH -->
         <div class="toolbar">
-            <div class="filters">
+            <div class="filter-left">
+                <select class="sort-select" id="sortSelect" aria-label="Sort products">
+                    <option value="default">Sort by</option>
+                    <option value="price_asc">Price: Low to High</option>
+                    <option value="price_desc">Price: High to Low</option>
+                    <option value="popular">Most Popular</option>
+                </select>
+
                 <a class="pill <%= "all".equals(type)        ? "active" : "" %>" href="ShopServlet?type=all">All</a>
                 <a class="pill <%= "fresh".equals(type)      ? "active" : "" %>" href="ShopServlet?type=fresh">Fresh</a>
                 <a class="pill <%= "artificial".equals(type) ? "active" : "" %>" href="ShopServlet?type=artificial">Artificial</a>
@@ -133,22 +240,27 @@
             </div>
         </div>
 
-        <div class="grid">
+        <!-- GRID PRODUK -->
+        <div class="grid" id="prodGrid">
             <% if (products.isEmpty()) { %>
                 <div class="empty">NO BOUQUET YET</div>
             <% } %>
 
-            <% for (Product p : products) {
+            <% int idx = 0;
+               for (Product p : products) {
                    boolean soldOut = p.getProdStock() <= 0 || "Out of Stock".equals(p.getProdStatus());
                    String img = p.getProdImage();
-                   boolean wished = wishedIDs != null && wishedIDs.contains(p.getProdID()); %>
-                <div class="card">
+                   boolean wished = wishedIDs != null && wishedIDs.contains(p.getProdID());
+            %>
+                <div class="card" data-index="<%= idx %>" data-price="<%= p.getProdPrice() %>" data-wished="<%= wished ? 1 : 0 %>">
                     <a class="cardlink" href="ProdViewServlet?id=<%= esc(p.getProdID()) %>">
                         <div class="photo">
                             <% if (img != null && !img.trim().isEmpty()) { %>
                                 <img src="images/products/<%= esc(img) %>" alt="<%= esc(p.getProdName()) %>">
                             <% } %>
-                            <% if (soldOut) { %><span class="soldout">OUT OF STOCK</span><% } %>
+                            <% if (soldOut) { %>
+                                <span class="badge soldout">OUT OF STOCK</span>
+                            <% } %>
                         </div>
                         <div class="info">
                             <div class="price">RM <%= price(p.getProdPrice()) %></div>
@@ -164,14 +276,15 @@
                         </button>
                     </form>
                 </div>
-            <% } %>
+            <%     idx++;
+               } %>
 
             <div class="empty" id="noMatch" style="display: none;">No product matches your search.</div>
         </div>
     </div>
 
-    <!-- TAMBAH: love guna AJAX, halaman tak reload dan kekal kat shop -->
     <script>
+        // 1. Love guna AJAX
         document.querySelectorAll('form.wishform').forEach(function (f) {
             f.addEventListener('submit', function (e) {
                 e.preventDefault();
@@ -208,23 +321,111 @@
             });
         });
 
-        // Cari ikut nama produk
+        // 2. Search ikut nama produk
+        var grid = document.getElementById('prodGrid');
         var search = document.getElementById('search');
-        var cards = document.querySelectorAll('.grid .card');
+        var sortSelect = document.getElementById('sortSelect');
+        var noMatch = document.getElementById('noMatch');
+
+        function getCards() {
+            return Array.prototype.slice.call(grid.querySelectorAll('.card'));
+        }
 
         function filterCards() {
             var q = search.value.trim().toLowerCase();
+            var cards = getCards();
             var found = 0;
             cards.forEach(function (card) {
                 var match = card.querySelector('.name').textContent.toLowerCase().indexOf(q) !== -1;
                 card.style.display = match ? '' : 'none';
                 if (match) found++;
             });
-            document.getElementById('noMatch').style.display = (cards.length > 0 && found === 0) ? '' : 'none';
+            noMatch.style.display = (cards.length > 0 && found === 0) ? '' : 'none';
+        }
+
+        // 3. Sort produk
+        function sortCards() {
+            var mode = sortSelect.value;
+            var cards = getCards();
+            cards.sort(function (a, b) {
+                if (mode === 'price_asc') {
+                    return parseFloat(a.dataset.price) - parseFloat(b.dataset.price);
+                } else if (mode === 'price_desc') {
+                    return parseFloat(b.dataset.price) - parseFloat(a.dataset.price);
+                } else if (mode === 'popular') {
+                    return parseInt(b.dataset.wished, 10) - parseInt(a.dataset.wished, 10);
+                }
+                return parseInt(a.dataset.index, 10) - parseInt(b.dataset.index, 10);
+            });
+            cards.forEach(function (c) {
+                grid.insertBefore(c, noMatch);
+            });
         }
 
         search.addEventListener('input', filterCards);
+        sortSelect.addEventListener('change', sortCards);
         filterCards();
+
+        // 4. Animasi kad muncul perlahan (fade + naik) bila scroll
+        var observer = new IntersectionObserver(function (entries, obs) {
+            entries.forEach(function (entry) {
+                if (entry.isIntersecting) {
+                    var el = entry.target;
+                    var delay = (parseInt(el.dataset.index || '0', 10) % 4) * 70;
+                    setTimeout(function () {
+                        el.classList.add('visible');
+                    }, delay);
+                    obs.unobserve(el);
+                }
+            });
+        }, { threshold: 0.08 });
+
+        getCards().forEach(function (card) {
+            observer.observe(card);
+        });
+
+        // 5. Banner Slideshow automatik (bertukar setiap 4 saat)
+        (function () {
+            var track = document.getElementById('bannerTrack');
+            var dotsWrap = document.getElementById('bannerDots');
+            if (!track || !dotsWrap) return;
+
+            var slides = track.querySelectorAll('.banner-slide');
+            var total = slides.length;
+            var current = 0;
+            var timer;
+
+            slides.forEach(function (_, i) {
+                var dot = document.createElement('button');
+                dot.type = 'button';
+                dot.className = 'banner-dot' + (i === 0 ? ' active' : '');
+                dot.setAttribute('aria-label', 'Slide ' + (i + 1));
+                dot.addEventListener('click', function () {
+                    goToSlide(i);
+                    resetTimer();
+                });
+                dotsWrap.appendChild(dot);
+            });
+
+            var dots = dotsWrap.querySelectorAll('.banner-dot');
+
+            function goToSlide(index) {
+                current = (index + total) % total;
+                track.style.transform = 'translateX(-' + (current * 100) + '%)';
+                dots.forEach(function (d, i) {
+                    d.classList.toggle('active', i === current);
+                });
+            }
+
+            function resetTimer() {
+                clearInterval(timer);
+                timer = setInterval(function () {
+                    goToSlide(current + 1);
+                }, 4000);
+            }
+
+            if (total > 1) resetTimer();
+        })();
     </script>
 
     <script src="js/logout.js"></script>
