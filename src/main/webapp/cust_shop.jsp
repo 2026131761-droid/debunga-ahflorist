@@ -32,6 +32,12 @@
     Object wishedObj = request.getAttribute("wishedIDs");
     Collection<?> wishedIDs = (wishedObj instanceof Collection) ? (Collection<?>) wishedObj : null;
 
+    Object bestObj = request.getAttribute("bestSellerIDs");
+    Collection<?> bestSellerIDs = (bestObj instanceof Collection) ? (Collection<?>) bestObj : null;
+
+    Object newObj = request.getAttribute("newProductIDs");
+    Collection<?> newProductIDs = (newObj instanceof Collection) ? (Collection<?>) newObj : null;
+
     String activePage = "shop";          // used by the header
 %>
 <!DOCTYPE html>
@@ -165,17 +171,6 @@
         }
 
         /* ===== GRID & KAD PRODUK ===== */
-        @keyframes cardFadeUp {
-            from {
-                opacity: 0;
-                transform: translateY(28px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
         .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
         .card {
             background: #fff;
@@ -184,17 +179,26 @@
             overflow: hidden;
             display: flex;
             flex-direction: column;
-            transition: transform .28s ease, box-shadow .28s ease;
-
-            /* Scroll reveal guna CSS animation-timeline: view() */
-            animation: cardFadeUp linear both;
-            animation-timeline: view();
-            animation-range: entry 0% cover 22%;
+            transition: transform .3s, box-shadow .3s;
         }
-        /* Hover lift effect (naik sikit dengan shadow) */
+
+        /* naik sikit bila cursor kena */
         .card:hover {
             transform: translateY(-6px);
-            box-shadow: 0 12px 24px rgba(0, 0, 0, .18);
+            box-shadow: 0 12px 24px rgba(80, 40, 50, .2);
+        }
+
+        /* fade in dan naik masa scroll */
+        @supports (animation-timeline: view()) {
+            .card {
+                animation: card-up linear both;
+                animation-timeline: view();
+                animation-range: entry 0% entry 60%;
+            }
+        }
+
+        @keyframes card-up {
+            from { opacity: 0; translate: 0 60px; }
         }
 
         .cardlink { display: flex; flex-direction: column; height: 100%; color: inherit; text-decoration: none; }
@@ -294,6 +298,8 @@
                    boolean soldOut = p.getProdStock() <= 0 || "Out of Stock".equals(p.getProdStatus());
                    String img = p.getProdImage();
                    boolean wished = wishedIDs != null && wishedIDs.contains(p.getProdID());
+                   boolean isBestSeller = bestSellerIDs != null && bestSellerIDs.contains(p.getProdID());
+                   boolean isNew = newProductIDs != null && newProductIDs.contains(p.getProdID());
             %>
                 <div class="card" data-index="<%= idx %>" data-price="<%= p.getProdPrice() %>" data-wished="<%= wished ? 1 : 0 %>">
                     <a class="cardlink" href="ProdViewServlet?id=<%= esc(p.getProdID()) %>">
@@ -303,6 +309,10 @@
                             <% } %>
                             <% if (soldOut) { %>
                                 <span class="badge soldout">OUT OF STOCK</span>
+                            <% } else if (isBestSeller) { %>
+                                <span class="badge bestseller">BEST SELLER</span>
+                            <% } else if (isNew) { %>
+                                <span class="badge new">NEW</span>
                             <% } %>
                         </div>
                         <div class="info">

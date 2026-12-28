@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import dao.ProductDAO;
 import dao.WishlistDAO;
@@ -34,7 +35,7 @@ public class ShopServlet extends HttpServlet {
             return;
         }
 
-        // Tapis ikut anak: all / fresh / artificial
+        // Tapis ikut jenis: all / fresh / artificial
         String type = request.getParameter("type");
         if (!"fresh".equals(type) && !"artificial".equals(type)) {
             type = "all";
@@ -50,9 +51,15 @@ public class ShopServlet extends HttpServlet {
                 wishedIDs.add(w.getProdID());
             }
 
+            // Senarai ID untuk label BEST SELLER & NEW (top 3 setiap satu)
+            Set<String> bestSellerIDs = productDAO.findBestSellerIDs(3);
+            Set<String> newProductIDs = productDAO.findNewProductIDs(3);
+
             request.setAttribute("products", products);
             request.setAttribute("type", type);
             request.setAttribute("wishedIDs", wishedIDs);
+            request.setAttribute("bestSellerIDs", bestSellerIDs);
+            request.setAttribute("newProductIDs", newProductIDs);
             request.getRequestDispatcher("cust_shop.jsp").forward(request, response);
 
         } catch (SQLException e) {

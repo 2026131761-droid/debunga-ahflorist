@@ -5,7 +5,9 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import model.Artificial;
 import model.Fresh;
@@ -90,6 +92,48 @@ public class ProductDAO {
             }
         }
         return list;
+    }
+
+    // ID produk NEW (top N produk terbaru yang belum Discontinued)
+    public Set<String> findNewProductIDs(int limit) throws SQLException {
+        Set<String> ids = new HashSet<>();
+        String sql = "SELECT Prod_ID FROM product "
+                   + "WHERE Prod_Status <> 'Discontinued' "
+                   + "ORDER BY Prod_ID DESC "
+                   + "FETCH FIRST ? ROWS ONLY";
+
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, limit);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    ids.add(rs.getString("Prod_ID"));
+                }
+            }
+        }
+        return ids;
+    }
+
+    // ID produk BEST SELLER (top N paling banyak terjual)
+    // Nota: Tukar nama table/column 'orderproduct' & 'Quantity' ikut database awak jika berbeza
+    public Set<String> findBestSellerIDs(int limit) throws SQLException {
+        Set<String> ids = new HashSet<>();
+        String sql = "SELECT Prod_ID, SUM(Quantity) AS total_sold "
+                   + "FROM orderproduct "
+                   + "GROUP BY Prod_ID "
+                   + "ORDER BY total_sold DESC "
+                   + "FETCH FIRST ? ROWS ONLY";
+
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, limit);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    ids.add(rs.getString("Prod_ID"));
+                }
+            }
+        }
+        return ids;
     }
 
     private Product mapRow(ResultSet rs) throws SQLException {
