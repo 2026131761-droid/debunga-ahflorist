@@ -124,39 +124,82 @@
             box-shadow: 0 3px 8px rgba(0,0,0,.18);
         }
 
-        /* Search Bar dengan Ikon Kanta */
-        .searchbox { position: relative; width: 100%; max-width: 280px; margin-left: auto; }
+        /* Search Bar: hover & focus-within */
+        .searchbox {
+            position: relative;
+            width: 100%;
+            max-width: 280px;
+            margin-left: auto;
+            border-radius: 30px;
+            transition: transform .2s ease, box-shadow .2s ease;
+        }
+        .searchbox:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(74, 79, 42, .14);
+        }
+        .searchbox:focus-within {
+            transform: translateY(-1px);
+            box-shadow: 0 0 0 3px rgba(74, 79, 42, .2);
+        }
         .searchbox svg {
             position: absolute; left: 16px; top: 50%; transform: translateY(-50%);
             width: 14px; height: 14px; fill: none; stroke: #6b4c4c; stroke-width: 2.2;
             stroke-linecap: round; pointer-events: none;
+            transition: stroke .2s ease;
+        }
+        .searchbox:focus-within svg {
+            stroke: #4a4f2a;
         }
         .search {
             display: block; width: 100%; height: 38px; box-sizing: border-box; margin: 0;
             padding: 0 18px 0 38px; font: inherit; font-size: 12px; letter-spacing: .4px;
             color: #333; background: #fff;
             border: 1px solid #d5d5d5; border-radius: 30px; outline: none;
-            transition: border-color .2s, box-shadow .2s;
+            transition: border-color .2s ease, background .2s ease;
+        }
+        .search:hover {
+            border-color: #8b8f5e;
         }
         .search:focus {
             border-color: #4a4f2a;
-            box-shadow: 0 0 0 3px rgba(74,79,42,.15);
         }
 
         /* ===== GRID & KAD PRODUK ===== */
+        @keyframes cardFadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(28px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
         .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
         .card {
-            background: #fff; box-shadow: 0 3px 12px rgba(0,0,0,.12);
-            position: relative; overflow: hidden; display: flex; flex-direction: column;
-            opacity: 0; transform: translateY(26px);
-            transition: opacity .55s ease, transform .55s ease;
+            background: #fff;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, .12);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            transition: transform .28s ease, box-shadow .28s ease;
+
+            /* Scroll reveal guna CSS animation-timeline: view() */
+            animation: cardFadeUp linear both;
+            animation-timeline: view();
+            animation-range: entry 0% cover 22%;
         }
-        .card.visible { opacity: 1; transform: translateY(0); }
+        /* Hover lift effect (naik sikit dengan shadow) */
+        .card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 12px 24px rgba(0, 0, 0, .18);
+        }
 
         .cardlink { display: flex; flex-direction: column; height: 100%; color: inherit; text-decoration: none; }
         .photo { width: 100%; aspect-ratio: 3 / 4; background: #e4e4e4; overflow: hidden; position: relative; }
-        .photo img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .35s ease; }
-        .card:hover .photo img { transform: scale(1.04); }
+        .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
         /* Label Atas Gambar */
         .badge {
@@ -366,25 +409,7 @@
         sortSelect.addEventListener('change', sortCards);
         filterCards();
 
-        // 4. Animasi kad muncul perlahan (fade + naik) bila scroll
-        var observer = new IntersectionObserver(function (entries, obs) {
-            entries.forEach(function (entry) {
-                if (entry.isIntersecting) {
-                    var el = entry.target;
-                    var delay = (parseInt(el.dataset.index || '0', 10) % 4) * 70;
-                    setTimeout(function () {
-                        el.classList.add('visible');
-                    }, delay);
-                    obs.unobserve(el);
-                }
-            });
-        }, { threshold: 0.08 });
-
-        getCards().forEach(function (card) {
-            observer.observe(card);
-        });
-
-        // 5. Banner Slideshow automatik (bertukar setiap 4 saat)
+        // 4. Banner Slideshow automatik (bertukar setiap 4 saat)
         (function () {
             var track = document.getElementById('bannerTrack');
             var dotsWrap = document.getElementById('bannerDots');
