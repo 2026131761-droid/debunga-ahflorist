@@ -118,9 +118,9 @@ public class ProductDAO {
     // Nota: Tukar nama table/column 'orderproduct' & 'Quantity' ikut database awak jika berbeza
     public Set<String> findBestSellerIDs(int limit) throws SQLException {
         Set<String> ids = new HashSet<>();
-        String sql = "SELECT Prod_ID, SUM(Quantity) AS total_sold "
+        String sql = "SELECT prod_id, SUM(orprod_quantity) AS total_sold "
                    + "FROM orderproduct "
-                   + "GROUP BY Prod_ID "
+                   + "GROUP BY prod_id "
                    + "ORDER BY total_sold DESC "
                    + "FETCH FIRST ? ROWS ONLY";
 
@@ -129,12 +129,13 @@ public class ProductDAO {
             ps.setInt(1, limit);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    ids.add(rs.getString("Prod_ID"));
+                    ids.add(rs.getString("prod_id"));
                 }
             }
         }
         return ids;
     }
+ 
 
     private Product mapRow(ResultSet rs) throws SQLException {
 
