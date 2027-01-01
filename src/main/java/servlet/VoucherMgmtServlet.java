@@ -23,10 +23,21 @@ public class VoucherMgmtServlet extends HttpServlet {
 
     private final VoucherDAO voucherDAO = new VoucherDAO();
 
-    private boolean isStaff(HttpSession session) {
+    // HANYA admin sahaja yang dibenarkan
+    private boolean isAdmin(HttpSession session) {
         if (session == null) return false;
-        String role = (String) session.getAttribute("userRole");
-        return "staff".equalsIgnoreCase(role) || "admin".equalsIgnoreCase(role);
+        String userRole = (String) session.getAttribute("userRole");
+        String subRole  = (String) session.getAttribute("subRole");
+        return "staff".equalsIgnoreCase(userRole) && "admin".equalsIgnoreCase(subRole);
+    }
+
+    private void redirectUnauthorized(HttpServletRequest request, HttpServletResponse response, HttpSession session)
+            throws IOException {
+        if (session == null || session.getAttribute("userRole") == null) {
+            response.sendRedirect("staff_login.jsp");
+        } else {
+            response.sendRedirect("staff_dashboard.jsp");
+        }
     }
 
     @Override
@@ -34,8 +45,8 @@ public class VoucherMgmtServlet extends HttpServlet {
             throws ServletException, IOException {
 
         HttpSession session = request.getSession(false);
-        if (!isStaff(session)) {
-            response.sendRedirect("staff_login.jsp");
+        if (!isAdmin(session)) {
+            redirectUnauthorized(request, response, session);
             return;
         }
 
@@ -97,8 +108,8 @@ public class VoucherMgmtServlet extends HttpServlet {
         request.setCharacterEncoding("UTF-8");
 
         HttpSession session = request.getSession(false);
-        if (!isStaff(session)) {
-            response.sendRedirect("staff_login.jsp");
+        if (!isAdmin(session)) {
+            redirectUnauthorized(request, response, session);
             return;
         }
 

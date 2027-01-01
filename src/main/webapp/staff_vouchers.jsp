@@ -5,9 +5,17 @@
     response.setHeader("Pragma", "no-cache");
     response.setDateHeader("Expires", 0);
 
+    // Hanya admin sahaja (userRole = "staff" dan subRole = "admin") dibenarkan
     String role = (String) session.getAttribute("userRole");
-    if (!"staff".equalsIgnoreCase(role) && !"admin".equalsIgnoreCase(role)) {
-        response.sendRedirect("staff_login.jsp");
+    String subRole = (String) session.getAttribute("subRole");
+    boolean isAdmin = "staff".equalsIgnoreCase(role) && "admin".equalsIgnoreCase(subRole);
+
+    if (!isAdmin) {
+        if (role == null || role.trim().isEmpty()) {
+            response.sendRedirect("staff_login.jsp");
+        } else {
+            response.sendRedirect("staff_dashboard.jsp");
+        }
         return;
     }
 
@@ -227,16 +235,18 @@
                                 String statusLabel = isExpired ? "Expired" : (v.isActive() ? "Active" : "Inactive");
                                 String statusClass = isExpired ? "expired" : (v.isActive() ? "active" : "inactive");
 
-                                String discText = "PERCENT".equalsIgnoreCase(v.getDiscountType())
-                                        ? v.getDiscountValue().stripTrailingZeros().toPlainString() + "%"
-                                        : String.format("RM %.2f", v.getDiscountValue());
+                                BigDecimal discVal = v.getDiscountValue() != null ? v.getDiscountValue() : BigDecimal.ZERO;
+                                String discType = v.getDiscountType() != null ? v.getDiscountType() : "FIXED";
+                                String discText = "PERCENT".equalsIgnoreCase(discType)
+                                        ? discVal.stripTrailingZeros().toPlainString() + "%"
+                                        : String.format("RM %.2f", discVal);
 
                                 BigDecimal minS = v.getMinSpend() != null ? v.getMinSpend() : BigDecimal.ZERO;
                                 String expiryText = v.getExpiryDate() != null ? v.getExpiryDate().toLocalDate().format(fmt) : "No expiry";
                         %>
                             <tr>
                                 <td class="v-code"><%= esc(v.getCode()) %></td>
-                                <td><%= esc(v.getDiscountType()) %></td>
+                                <td><%= esc(discType) %></td>
                                 <td><%= esc(discText) %></td>
                                 <td><%= String.format("RM %.2f", minS) %></td>
                                 <td><%= esc(expiryText) %></td>
@@ -245,7 +255,8 @@
                                     <div class="v-actions">
                                         <a href="VoucherMgmtServlet?editId=<%= v.getVoucherId() %>" class="v-act-btn">Edit</a>
                                         <form action="VoucherMgmtServlet" method="post" style="margin:0"
-                                              onsubmit="return confirm('Delete voucher <%= esc(v.getCode()) %>?');">
+                                              data-code="<%= esc(v.getCode()) %>"
+                                              onsubmit="return confirm('Delete voucher ' + this.dataset.code + '?');">
                                             <input type="hidden" name="action" value="delete">
                                             <input type="hidden" name="voucherId" value="<%= v.getVoucherId() %>">
                                             <button type="submit" class="v-act-btn del">Delete</button>

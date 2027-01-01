@@ -114,8 +114,7 @@ public class ProductDAO {
         return ids;
     }
 
-    // ID produk BEST SELLER (top N paling banyak terjual)
-    // Nota: Tukar nama table/column 'orderproduct' & 'Quantity' ikut database awak jika berbeza
+    // ID produk BEST SELLER 
     public Set<String> findBestSellerIDs(int limit) throws SQLException {
         Set<String> ids = new HashSet<>();
         String sql = "SELECT prod_id, SUM(orprod_quantity) AS total_sold "
